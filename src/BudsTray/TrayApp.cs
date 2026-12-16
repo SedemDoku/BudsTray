@@ -18,6 +18,7 @@ public sealed class TrayApp : ApplicationContext
     private readonly ToolStripMenuItem _startup;
     private readonly Task _run;
     private Icon? _currentIcon;
+    private PanelForm? _panel;
     private bool _refreshQueued;
 
     public TrayApp()
@@ -61,12 +62,13 @@ public sealed class TrayApp : ApplicationContext
         _run = Task.Run(() => _controller.RunAsync(_stop.Token));
     }
 
-    private BudsController Controller => _controller;
-
     private void OpenPanel()
     {
-        // The panel arrives in the next build step; until then the menu is the whole UI.
-        _icon.ContextMenuStrip?.Show(Cursor.Position);
+        _panel ??= new PanelForm(_controller);
+        if (_panel.Visible) { _panel.Hide(); return; }
+        // Clicking the tray icon deactivates (and hides) an open panel first; don't reopen it on the same click.
+        if (Environment.TickCount64 - _panel.HiddenAt < 300) return;
+        _panel.ShowNearTray();
     }
 
     private async Task RunCommand(Func<BudsController, Task<CommandResult>> command)
@@ -111,6 +113,7 @@ public sealed class TrayApp : ApplicationContext
         _noiseTransparency.Checked = state.Noise?.Mode == SettingIds.NoiseTransparency;
         _noiseAnc.Checked = state.Noise?.Mode == SettingIds.NoiseAnc;
         _startup.Checked = StartupRegistration.IsEnabled();
+        if (_panel is { Visible: true }) _panel.Bind();
     }
 
     private void ToggleStartup()
@@ -143,6 +146,7 @@ public sealed class TrayApp : ApplicationContext
         _icon.Visible = false;
         _icon.Dispose();
         _currentIcon?.Dispose();
+        _panel?.Dispose();
         ExitThread();
     }
 }
