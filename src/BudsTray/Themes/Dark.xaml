@@ -17,4 +17,7 @@
     <SolidColorBrush x:Key="StatusLow" Color="#FCE100" />
     <SolidColorBrush x:Key="StatusCritical" Color="#FF99A4" />
     <SolidColorBrush x:Key="StatusErrorBg" Color="#442726" />
+    <SolidColorBrush x:Key="BudBody" Color="#2E3440" />
+    <SolidColorBrush x:Key="BudShade" Color="#1C2028" />
+    <SolidColorBrush x:Key="BudHighlight" Color="#5A6272" />
 </ResourceDictionary>

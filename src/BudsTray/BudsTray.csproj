@@ -1,10 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <Resource Include="Assets\buds.png" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\BudsTray.Core\BudsTray.Core.csproj" />
   </ItemGroup>
 

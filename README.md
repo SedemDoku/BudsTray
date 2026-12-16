@@ -61,6 +61,16 @@ Prints identity, battery and the raw value of every known setting. It only reads
 
 If the decoder says no frames were found, the Earbuds app may be talking over BLE instead; keep the log.
 
+## Release builds
+
+Run `.\release.ps1`. It runs the tests, then builds three zips in `out/release` (each with `LICENSE` and `README.txt`):
+
+- `BudsTray-v<version>-win-x64.zip`: self-contained, runs on any Windows 10/11 x64 PC. The main download.
+- `BudsTray-v<version>-win-x64-small.zip`: the same app, for PCs with the .NET 10 Desktop Runtime.
+- `BudsTray-Cli-v<version>-win-x64.zip`: the probe and capture decoder.
+
+The version comes from `Directory.Build.props`. The script prints each zip's SHA-256 for the release notes.
+
 ## Credit and license
 
 The wire protocol (RCSP frames, SAFER+ handshake, setting IDs and value formats) is ported from
