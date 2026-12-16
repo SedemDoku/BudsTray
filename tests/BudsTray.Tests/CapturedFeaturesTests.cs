@@ -102,11 +102,22 @@ public class CapturedFeaturesTests
     }
 
     [Fact]
+    public async Task EarDetection_IsReadFromItem0A_NotItem6()
+    {
+        // Real buds, 16 Dec: after "off" (08 [02 06 01]) item 6 stayed 00 and item 0A went 00 -> 01.
+        var buds = WithCapturedSettings();
+        buds.Switches[0x06] = [0x00];
+        buds.Switches[0x0A] = [0x01];
+        await using var c = await FlyoutViewModelTests.Connected(buds);
+        Assert.False(c.State.EarDetection);
+    }
+
+    [Fact]
     public async Task SetEarDetection_IgnoredByTheBuds_IsUnconfirmed()
     {
         var buds = WithCapturedSettings();
         await using var c = await FlyoutViewModelTests.Connected(buds);
-        buds.IgnoreSwitch(SettingIds.SwitchEarDetection);
+        buds.IgnoreSwitch(SettingIds.SwitchEarDetection); // the set command (type 6) changes nothing
         Assert.Equal(CommandResult.Unconfirmed, await c.SetEarDetectionAsync(false));
         Assert.True(c.State.EarDetection);
     }

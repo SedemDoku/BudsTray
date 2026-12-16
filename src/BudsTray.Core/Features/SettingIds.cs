@@ -25,6 +25,9 @@ public static class SettingIds
     public const byte SwitchSetOpcode = 0x08, SwitchGetOpcode = 0x09;
     public const byte SwitchNoiseMode = 0x04, SwitchEarDetection = 0x06;
 
+    /// <summary>Ear detection is set as switch 6 but the buds report it as switch 0x0A (00 on, 01 off); switch 6 never changes.</summary>
+    public const byte SwitchEarDetectionState = 0x0A;
+
     public const byte CustomEq = 10;
 
     /// <summary>Presets offered in the menu, in order. 10 (Custom) is shown only when it is current.</summary>

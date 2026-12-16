@@ -37,7 +37,7 @@ public static class FeatureReader
         {
             var reply = await session.RequestAsync(SettingIds.SwitchGetOpcode, Codecs.AllSwitches, ReadTimeout, ct);
             if (reply.Status != 0) return null;
-            return Codecs.ParseSwitches(reply.Data).TryGetValue(SettingIds.SwitchEarDetection, out var v) && v.Length == 1
+            return Codecs.ParseSwitches(reply.Data).TryGetValue(SettingIds.SwitchEarDetectionState, out var v) && v.Length == 1
                 ? v[0] == 0
                 : null;
         }

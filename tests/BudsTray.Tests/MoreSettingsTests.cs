@@ -103,7 +103,7 @@ public class MoreSettingsTests
         var vm = Vm(c);
         var ear = vm.Tiles.Single(t => t.Kind == TileKind.EarDetection);
         await vm.ToggleTileAsync(ear);
-        Assert.Equal(new byte[] { 0x01 }, buds.Switches[SettingIds.SwitchEarDetection]); // 01 = off
+        Assert.Equal(new byte[] { 0x01 }, buds.Switches[SettingIds.SwitchEarDetectionState]); // 01 = off
         Assert.False(ear.IsOn);
         Assert.Equal("Off", ear.Status);
     }

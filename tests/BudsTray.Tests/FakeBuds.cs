@@ -44,7 +44,7 @@ public sealed class FakeBuds : IBudsTransport
     public int DisposeCount { get; private set; }
 
     /// <summary>Switches answered by opcode 09 and set by opcode 08 (type 4 is noise mode, kept in Configs[0x000B]).</summary>
-    public Dictionary<byte, byte[]> Switches { get; } = new() { [0x06] = [0x00], [0x09] = [0x01] };
+    public Dictionary<byte, byte[]> Switches { get; } = new() { [0x06] = [0x00], [0x09] = [0x01], [0x0A] = [0x00] };
 
     /// <summary>Buds that refuse the switch list (opcode 09), like a model without these switches.</summary>
     public bool SwitchesUnsupported { get; set; }
@@ -170,8 +170,9 @@ public sealed class FakeBuds : IBudsTransport
             }
             case 0x08 when p.Length >= 4 && p[2] != 0x04:
             {
-                // Switch command [counter, 02, type, value], e.g. ear detection (type 6)
-                if (!_ignoredSwitches.Contains(p[2])) Switches[p[2]] = [p[3]];
+                // Switch command [counter, 02, type, value]. Like the real buds, ear detection is set as
+                // type 6 but reported as type 0x0A (type 6 itself never changes).
+                if (!_ignoredSwitches.Contains(p[2])) Switches[p[2] == 0x06 ? (byte)0x0A : p[2]] = [p[3]];
                 Reply(0x08, counter, 0, []);
                 break;
             }

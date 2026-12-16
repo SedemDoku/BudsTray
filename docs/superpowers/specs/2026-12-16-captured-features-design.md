@@ -8,7 +8,7 @@ Adaptive sound and Personalized noise cancelling switches, plus Find my buds and
 
 | Feature | Write | Read / result | Notes |
 |---|---|---|---|
-| Ear detection | opcode `0x08`, payload `[02, 06, v]` (v: 00 on, 01 off) | opcode `0x09` with `FF FF FF FF` → TLV list `[len, type, value…]`, type 6 | Same command family as noise mode (`[02, 04, mode]`). |
+| Ear detection | opcode `0x08`, payload `[02, 06, v]` (v: 00 on, 01 off) | opcode `0x09` with `FF FF FF FF` → TLV list `[len, type, value…]`, **type 0x0A** (00 on, 01 off) | Same command family as noise mode (`[02, 04, mode]`). Set as type 6 but reported as type 0x0A: type 6 never changes (seen on the real buds with a traffic log, 16 Dec). |
 | Auto-answer calls | config `0x0003` = 01 on / 00 off | config read `0x0003` | Phone reads it on page open. |
 | Adaptive sound | config `0x0029` = 01 on / 00 off | config read `0x0029` (unconfirmed) | Phone didn't read it on page open; shown only if the buds answer the read. |
 | Personalized noise cancelling | config `0x003B` = 01 on / 00 off | config read `0x003B` | Likely; owner only opened that page. Labelled as such. |

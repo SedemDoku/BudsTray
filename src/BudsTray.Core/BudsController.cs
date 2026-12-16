@@ -48,7 +48,7 @@ public sealed class BudsController : IAsyncDisposable
 
     /// <summary>The real thing: Winsock transport, Windows paired-device list, system clock.</summary>
     public static BudsController CreateDefault(ulong? fixedAddress) =>
-        new(address => new BluetoothSocketTransport(address), () => PairedDevices.Find(), TimeProvider.System, fixedAddress);
+        new(TracingTransport.FromEnvironment(address => new BluetoothSocketTransport(address)), () => PairedDevices.Find(), TimeProvider.System, fixedAddress);
 
     public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromSeconds(3);
 
