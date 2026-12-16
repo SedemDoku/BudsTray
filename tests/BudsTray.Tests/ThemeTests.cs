@@ -22,3 +22,14 @@ public class ThemeTests
         });
     }
 }
+
+public class RenderingTests
+{
+    [Fact]
+    public void App_DrawsInSoftware_SoGpuDriversDontSetUpPerProcessState()
+    {
+        // GPU drawing makes WPF initialise both laptop GPUs' drivers: ~150 MB for a 368 px panel.
+        App.ConfigureRendering();
+        Assert.Equal(System.Windows.Interop.RenderMode.SoftwareOnly, System.Windows.Media.RenderOptions.ProcessRenderMode);
+    }
+}
