@@ -12,7 +12,7 @@ public class FlyoutViewModelTests
         var buds = new FakeBuds();
         buds.Configs[SettingIds.LowLatency] = [0x01];
         buds.Configs[SettingIds.DualConnection] = [0x00];
-        buds.Configs[SettingIds.EarDetection] = [0x00, 0x00];
+        buds.Configs[SettingIds.FitResult] = [0x00, 0x00];
         buds.Configs[SettingIds.EqPreset] = [0x05];
         buds.Configs[SettingIds.Noise] = [0x01, 0x07];
         buds.Configs[SettingIds.AdaptiveAnc] = [0x00];
@@ -87,8 +87,9 @@ public class FlyoutViewModelTests
         Assert.Equal("Off", two.Status);
         var ear = Tile(vm, TileKind.EarDetection);
         Assert.True(ear.IsVisible);
-        Assert.False(ear.IsEnabled);
-        Assert.Equal("Not confirmed", ear.Status);
+        Assert.True(ear.IsEnabled);
+        Assert.True(ear.IsOn); // switch type 6 = 00 means on
+        Assert.Equal("On", ear.Status);
 
         Assert.True(vm.HasEq);
         Assert.Equal("Bass boost", vm.EqSelected?.Name);

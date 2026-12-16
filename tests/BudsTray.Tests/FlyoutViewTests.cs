@@ -73,7 +73,7 @@ public class FlyoutViewTests
             var texts = VisibleTexts(view);
             foreach (var expected in new[] { "Connected", "Noise control", "Off", "Transparency", "Noise cancelling", "Strength", "Level 8",
                          "Adaptive noise cancelling", "Game mode", "Low latency", "Spatial audio", "On · head tracking", "Two devices",
-                         "Ear detection", "Not confirmed", "Equalizer", "Bass boost", "Sound scene", "Music", "Touch controls",
+                         "Ear detection", "Equalizer", "Bass boost", "Sound scene", "Music", "Touch controls",
                          "Left", "Case", "Right", "90", "--", "Reconnect" })
                 Assert.Contains(expected, texts);
             Assert.Contains(texts, t => t.StartsWith("Firmware "));

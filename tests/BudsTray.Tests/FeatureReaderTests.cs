@@ -38,7 +38,8 @@ public class FeatureReaderTests
     [Fact]
     public void ReadIds_CoverEverySetting() =>
         Assert.Equal(
-            new ushort[] { SettingIds.Touch, SettingIds.DualConnection, SettingIds.EarDetection, SettingIds.EqPreset, SettingIds.Noise,
-                           SettingIds.SpatialRead, SettingIds.AdaptiveAnc, SettingIds.LowLatency, SettingIds.Scene },
+            new ushort[] { SettingIds.Touch, SettingIds.DualConnection, SettingIds.FitResult, SettingIds.EqPreset, SettingIds.Noise,
+                           SettingIds.SpatialRead, SettingIds.AdaptiveAnc, SettingIds.LowLatency, SettingIds.Scene,
+                           SettingIds.AutoAnswer, SettingIds.AdaptiveSound, SettingIds.PersonalizedAnc },
             FeatureReader.ReadIds);
 }

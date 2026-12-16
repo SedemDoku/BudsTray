@@ -7,7 +7,8 @@ namespace BudsTray.Cli;
 
 public static class Program
 {
-    private static readonly ushort[] ProbeIds = [0x0002, 0x0004, 0x0006, 0x0007, 0x000B, 0x001E, 0x0025, 0x002F, 0x0036];
+    private static readonly ushort[] ProbeIds =
+        [0x0002, 0x0003, 0x0004, 0x0005, 0x0006, 0x0007, 0x0009, 0x000B, 0x001E, 0x0025, 0x0029, 0x002F, 0x0036, 0x003B, 0x003E, 0x005D];
 
     public static async Task<int> Main(string[] args)
     {
@@ -97,6 +98,16 @@ public static class Program
                     _ => "timeout",
                 };
                 Console.WriteLine($"0x{id:X4}  {detail}");
+            }
+
+            try
+            {
+                var sw = await session.RequestAsync(0x09, new byte[] { 0xFF, 0xFF, 0xFF, 0xFF }, timeout, CancellationToken.None);
+                Console.WriteLine($"switches (09): status {sw.Status:X2} {Convert.ToHexString(sw.Data)}");
+            }
+            catch (TimeoutException)
+            {
+                Console.WriteLine("switches (09): timeout");
             }
         }
         return 0;

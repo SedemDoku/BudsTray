@@ -38,6 +38,28 @@ public static class Codecs
         return (NoiseModeOpcode, [2, 4, mode]);
     }
 
+    /// <summary>Ear detection uses the switch command, like noise mode: [02, 06, 00 on / 01 off].</summary>
+    public static (byte Opcode, byte[] Payload) EarDetectionCommand(bool on) =>
+        (SettingIds.SwitchSetOpcode, [2, SettingIds.SwitchEarDetection, (byte)(on ? 0 : 1)]);
+
+    /// <summary>The switch list from opcode 09: records of [len, type, value...], where len counts the type byte.</summary>
+    public static Dictionary<byte, byte[]> ParseSwitches(ReadOnlySpan<byte> data)
+    {
+        var switches = new Dictionary<byte, byte[]>();
+        for (var i = 0; i < data.Length;)
+        {
+            var len = data[i];
+            if (len < 1 || i + 1 + len > data.Length) throw new FormatException("Truncated switch record");
+            switches[data[i + 1]] = data.Slice(i + 2, len - 1).ToArray();
+            i += 1 + len;
+        }
+        return switches;
+    }
+
+    public static readonly byte[] AllSwitches = [0xFF, 0xFF, 0xFF, 0xFF];
+
+    public static byte[] FindBuds(BudSide side, bool on) => [(byte)(on ? 1 : 0), (byte)side];
+
     public static byte[] NoiseLevelValue(byte mode, byte level) => [mode, level];
 
     public static SpatialState ParseSpatial(byte[] v)

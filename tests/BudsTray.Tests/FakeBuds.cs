@@ -43,6 +43,16 @@ public sealed class FakeBuds : IBudsTransport
 
     public int DisposeCount { get; private set; }
 
+    /// <summary>Switches answered by opcode 09 and set by opcode 08 (type 4 is noise mode, kept in Configs[0x000B]).</summary>
+    public Dictionary<byte, byte[]> Switches { get; } = new() { [0x06] = [0x00], [0x09] = [0x01] };
+
+    /// <summary>Buds that refuse the switch list (opcode 09), like a model without these switches.</summary>
+    public bool SwitchesUnsupported { get; set; }
+
+    private readonly HashSet<byte> _ignoredSwitches = new();
+
+    public void IgnoreSwitch(byte type) { lock (_lock) _ignoredSwitches.Add(type); }
+
     public void IgnoreWrite(ushort id) { lock (_lock) _ignoredWrites.Add(id); }
 
     public void NoticeBeforeNextReply(byte[] frame) { lock (_lock) _noticesBeforeReply.Enqueue(frame); }
@@ -155,6 +165,21 @@ public sealed class FakeBuds : IBudsTransport
                 if (_rejected.TryGetValue(id, out var status)) { Reply(0xF2, counter, status, []); return; }
                 if (!_ignoredWrites.Contains(id)) Configs[id] = p[4..];
                 Reply(0xF2, counter, 0, []);
+                AfterWrite(id, p[4..]);
+                break;
+            }
+            case 0x08 when p.Length >= 4 && p[2] != 0x04:
+            {
+                // Switch command [counter, 02, type, value], e.g. ear detection (type 6)
+                if (!_ignoredSwitches.Contains(p[2])) Switches[p[2]] = [p[3]];
+                Reply(0x08, counter, 0, []);
+                break;
+            }
+            case 0x09:
+            {
+                if (SwitchesUnsupported) { Reply(0x09, counter, 0x01, []); return; }
+                var data = Switches.SelectMany(s => new[] { (byte)(s.Value.Length + 1), s.Key }.Concat(s.Value)).ToArray();
+                Reply(0x09, counter, 0, data);
                 break;
             }
             case 0x08:
@@ -172,6 +197,22 @@ public sealed class FakeBuds : IBudsTransport
             }
         }
     }
+
+    /// <summary>What the real buds did after these writes in the capture: echo Find my buds; run the fit test.</summary>
+    private void AfterWrite(ushort id, byte[] value)
+    {
+        if (id == 0x0009) Notice(0x0009, value);
+        if (id == 0x0005 && value is [0x01])
+        {
+            Notice(0x0006, [0x03, 0x03]);
+            Notice(0x0006, [0x01, 0x01]);
+        }
+    }
+
+    private byte _noticeCounter;
+
+    private void Notice(ushort id, byte[] value) =>
+        Emit(Frame.Encode(0x87, 0xF4, [_noticeCounter++, .. ConfigRecords.Write(id, value)]));
 
     private void Reply(byte opcode, byte counter, byte status, byte[] data)
     {

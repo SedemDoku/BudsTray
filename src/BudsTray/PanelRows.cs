@@ -21,7 +21,7 @@ public static class PanelRows
         if (s.Spatial is not null) rows.Add(PanelRow.Spatial);
         if (s.Scene is not null) rows.Add(PanelRow.Scene);
         if (s.DualConnection is not null) rows.Add(PanelRow.DualConnection);
-        if (s.EarDetectionRaw is not null) rows.Add(PanelRow.EarDetection);
+        if (s.EarDetection is not null) rows.Add(PanelRow.EarDetection);
         if (s.Gestures is { Map.Count: > 0 }) rows.Add(PanelRow.Touch);
         return rows;
     }
@@ -50,7 +50,4 @@ public static class PanelRows
         var values = allowed.Contains(current) ? allowed : [.. allowed, current];
         return values.Select(v => new Choice(v, SettingIds.ActionName(v))).ToList();
     }
-
-    public static string EarDetectionLabel(byte[] raw) =>
-        $"raw: {Convert.ToHexString(raw).Chunk(2).Select(c => new string(c)).Aggregate((x, y) => x + " " + y)} (unconfirmed)";
 }

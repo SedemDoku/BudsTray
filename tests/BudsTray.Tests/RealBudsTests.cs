@@ -12,7 +12,7 @@ public class RealBudsTests
     {
         [SettingIds.Touch] = Hex.Parse("04 08 08 01 01 01 02 03 03 03 06 06 05 0B 0B"),
         [SettingIds.DualConnection] = Hex.Parse("01"),
-        [SettingIds.EarDetection] = Hex.Parse("00 00"),
+        [SettingIds.FitResult] = Hex.Parse("00 00"),
         [SettingIds.EqPreset] = Hex.Parse("00"),
         [SettingIds.Noise] = Hex.Parse("01 07"),
         [SettingIds.SpatialRead] = Hex.Parse("00"),
@@ -43,7 +43,7 @@ public class RealBudsTests
         Assert.Equal((byte)0, s.EqPreset);
         Assert.Equal(new SpatialState(false, 0, false, false), s.Spatial);
         Assert.Equal(new SceneState(false, 1), s.Scene);
-        Assert.Equal(new byte[] { 0, 0 }, s.EarDetectionRaw);
+        Assert.Equal(new FitResult(FitStatus.NotTested, FitStatus.NotTested), s.Fit); // 0x0006 is the fit result, not ear detection
         Assert.Equal(5, s.Gestures!.Map.Count);
         Assert.Equal((Left: (byte)8, Right: (byte)8), s.Gestures.Map[4]);
         Assert.Equal((Left: (byte)11, Right: (byte)11), s.Gestures.Map[5]);
@@ -51,7 +51,7 @@ public class RealBudsTests
 
     [Fact]
     public void Settings_RealValues_ShowEveryPanelRow() =>
-        Assert.Equal(8, BudsTray.PanelRows.For(BudsState.Empty.Apply(Settings)).Count);
+        Assert.Equal(8, BudsTray.PanelRows.For(BudsState.Empty.Apply(Settings) with { EarDetection = true }).Count); // ear detection comes from the switch list (opcode 09)
 
     [Fact]
     public void Gestures_RealValues_AreAllOfferedChoices()

@@ -27,7 +27,7 @@ public class BudsStateTests
         var records = new Dictionary<ushort, byte[]>
         {
             [SettingIds.DualConnection] = [0x01],
-            [SettingIds.EarDetection] = [0x00, 0x00],
+            [SettingIds.FitResult] = [0x00, 0x00],
             [SettingIds.EqPreset] = [0x05],
             [SettingIds.Noise] = [0x01, 0x07],
             [SettingIds.AdaptiveAnc] = [0x00],
@@ -37,7 +37,7 @@ public class BudsStateTests
         };
         var s = BudsState.Empty.Apply(records);
         Assert.True(s.DualConnection);
-        Assert.Equal(new byte[] { 0, 0 }, s.EarDetectionRaw);
+        Assert.Equal(new FitResult(FitStatus.NotTested, FitStatus.NotTested), s.Fit); // 0x0006 is the fit result, not ear detection
         Assert.Equal((byte)5, s.EqPreset);
         Assert.Equal(new NoiseState(1, 7), s.Noise);
         Assert.False(s.AdaptiveAnc);

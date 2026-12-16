@@ -207,11 +207,10 @@ public sealed class FlyoutViewModel : Observable
                     tile.Status = tile.IsOn ? "On" : "Off";
                     break;
                 case TileKind.EarDetection:
-                    // Read-only: the write format isn't known for these buds yet.
-                    tile.IsVisible = s.EarDetectionRaw is not null;
-                    tile.IsOn = false;
-                    tile.IsEnabled = false;
-                    tile.Status = "Not confirmed";
+                    tile.IsVisible = s.EarDetection is not null;
+                    tile.IsOn = s.EarDetection == true;
+                    tile.IsEnabled = true;
+                    tile.Status = tile.IsOn ? "On" : "Off";
                     break;
             }
         }

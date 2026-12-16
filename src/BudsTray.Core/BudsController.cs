@@ -166,6 +166,46 @@ public sealed class BudsController : IAsyncDisposable
         WriteAsync(SettingIds.Touch, Codecs.Gesture(gesture, side, action), SettingIds.Touch,
             s => s.Gestures?.Map.TryGetValue(gesture, out var v) == true && (side == Side.Left ? v.Left : v.Right) == action);
 
+    public Task<CommandResult> SetAutoAnswerAsync(bool on) =>
+        WriteAsync(SettingIds.AutoAnswer, Codecs.Bool(on), SettingIds.AutoAnswer, s => s.AutoAnswer == on);
+
+    public Task<CommandResult> SetAdaptiveSoundAsync(bool on) =>
+        WriteAsync(SettingIds.AdaptiveSound, Codecs.Bool(on), SettingIds.AdaptiveSound, s => s.AdaptiveSound == on);
+
+    public Task<CommandResult> SetPersonalizedAncAsync(bool on) =>
+        WriteAsync(SettingIds.PersonalizedAnc, Codecs.Bool(on), SettingIds.PersonalizedAnc, s => s.PersonalizedAnc == on);
+
+    /// <summary>Rings one or both buds, or stops. Nothing is stored to read back: the buds' acknowledgement confirms it.</summary>
+    public Task<CommandResult> FindBudsAsync(BudSide side, bool on) => WriteAckedAsync(SettingIds.FindBuds, Codecs.FindBuds(side, on));
+
+    /// <summary>Starts the fit test. The result arrives as notices and lands in <see cref="BudsState.Fit"/>.</summary>
+    public Task<CommandResult> StartFitTestAsync() => WriteAckedAsync(SettingIds.FitStart, [0x01]);
+
+    public async Task<CommandResult> SetEarDetectionAsync(bool on)
+    {
+        var session = CurrentSession();
+        if (session is null) return CommandResult.Failed;
+        var (opcode, payload) = Codecs.EarDetectionCommand(on);
+        try
+        {
+            var reply = await session.RequestAsync(opcode, payload, CommandTimeout, CancellationToken.None);
+            Answered();
+            if (reply.Status != 0) return CommandResult.Rejected;
+            var now = await FeatureReader.ReadEarDetectionAsync(session, CancellationToken.None);
+            if (now is not null) Update(s => s with { EarDetection = now });
+            return now == on ? CommandResult.Ok : CommandResult.Unconfirmed;
+        }
+        catch (TimeoutException)
+        {
+            TimedOut(session);
+            return CommandResult.Failed;
+        }
+        catch (IOException)
+        {
+            return CommandResult.Failed;
+        }
+    }
+
     public async Task<CommandResult> SetNoiseModeAsync(byte mode)
     {
         var session = CurrentSession();
@@ -211,6 +251,27 @@ public sealed class BudsController : IAsyncDisposable
             }
             Answered();
             return await ReadBackAsync(session, readId, applied);
+        }
+        catch (IOException)
+        {
+            return CommandResult.Failed;
+        }
+    }
+
+    private async Task<CommandResult> WriteAckedAsync(ushort id, byte[] value)
+    {
+        var session = CurrentSession();
+        if (session is null) return CommandResult.Failed;
+        try
+        {
+            var outcome = await session.WriteConfigAsync(id, value, CommandTimeout, CancellationToken.None);
+            if (outcome == WriteOutcome.Timeout)
+            {
+                TimedOut(session);
+                return CommandResult.Failed;
+            }
+            Answered();
+            return outcome == WriteOutcome.Rejected ? CommandResult.Rejected : CommandResult.Ok;
         }
         catch (IOException)
         {

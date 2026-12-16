@@ -5,15 +5,25 @@ public static class SettingIds
 {
     public const ushort Touch = 0x0002;
     public const ushort DualConnection = 0x0004;
-    public const ushort EarDetection = 0x0006;
+    public const ushort AutoAnswer = 0x0003;
+    public const ushort FitStart = 0x0005;
+    /// <summary>Fit-test result per bud, as notices. (Was taken for ear detection before the phone capture.)</summary>
+    public const ushort FitResult = 0x0006;
     public const ushort EqPreset = 0x0007;
     public const ushort Noise = 0x000B;
+    public const ushort FindBuds = 0x0009;
     public const ushort Wear = 0x000C;
     public const ushort SpatialWrite = 0x001D;
     public const ushort SpatialRead = 0x001E;
     public const ushort AdaptiveAnc = 0x0025;
     public const ushort LowLatency = 0x002F;
+    public const ushort AdaptiveSound = 0x0029;
     public const ushort Scene = 0x0036;
+    public const ushort PersonalizedAnc = 0x003B;
+
+    /// <summary>Switch commands: opcode 08 sets [02, type, value], opcode 09 lists every switch as [len, type, value...].</summary>
+    public const byte SwitchSetOpcode = 0x08, SwitchGetOpcode = 0x09;
+    public const byte SwitchNoiseMode = 0x04, SwitchEarDetection = 0x06;
 
     public const byte CustomEq = 10;
 
@@ -68,7 +78,12 @@ public static class SettingIds
     {
         Touch => "Touch",
         DualConnection => "DualConnection",
-        EarDetection => "EarDetection",
+        AutoAnswer => "AutoAnswer",
+        FitStart => "FitStart",
+        FitResult => "FitResult",
+        FindBuds => "FindBuds",
+        AdaptiveSound => "AdaptiveSound",
+        PersonalizedAnc => "PersonalizedAnc",
         EqPreset => "EqPreset",
         Noise => "Noise",
         Wear => "Wear",

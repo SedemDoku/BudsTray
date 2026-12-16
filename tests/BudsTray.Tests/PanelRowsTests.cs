@@ -17,7 +17,7 @@ public class PanelRowsTests
         var state = BudsState.Empty with
         {
             Noise = new NoiseState(1, 5), AdaptiveAnc = false, LowLatency = true, DualConnection = true, EqPreset = 5,
-            Spatial = new SpatialState(true, 0, false, false), Scene = new SceneState(true, 1), EarDetectionRaw = [0, 0],
+            Spatial = new SpatialState(true, 0, false, false), Scene = new SceneState(true, 1), EarDetection = true,
             Gestures = new GestureMap(new Dictionary<byte, (byte, byte)> { [4] = (1, 1) }),
         };
         Assert.Equal(
@@ -47,7 +47,4 @@ public class PanelRowsTests
         Assert.DoesNotContain(PanelRows.EqChoices(0), c => c.Value == SettingIds.CustomEq);
         Assert.Contains(PanelRows.EqChoices(SettingIds.CustomEq), c => c.Name == "Custom");
     }
-
-    [Fact]
-    public void EarDetectionLabel() => Assert.Equal("raw: 00 00 (unconfirmed)", PanelRows.EarDetectionLabel([0, 0]));
 }
