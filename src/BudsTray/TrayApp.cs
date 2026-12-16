@@ -94,7 +94,7 @@ public sealed class TrayApp
         var connected = status == ConnectionStatus.Connected;
 
         _icon.Text = TrayText.Tooltip(status, state.Battery);
-        var icon = TrayIconRenderer.Render(TrayText.IconNumber(state.Battery), connected, Theme.TaskbarDark,
+        var icon = TrayIconRenderer.Render(TrayGlyph.From(status, state.Battery), Theme.TaskbarDark,
             Forms.SystemInformation.SmallIconSize.Width);
         _icon.Icon = icon;
         _currentIcon?.Dispose();
