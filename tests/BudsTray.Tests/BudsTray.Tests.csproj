@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BudsTray.Core\BudsTray.Core.csproj" />
     <ProjectReference Include="..\..\src\BudsTray.Cli\BudsTray.Cli.csproj" />
+    <ProjectReference Include="..\..\src\BudsTray\BudsTray.csproj" />
   </ItemGroup>
 
 </Project>
