@@ -30,17 +30,31 @@ public class AssetTests
     }
 
     [Fact]
-    public void Illustration_DrawsAllShapes_WithThemeBrushes()
+    public void BudsPhoto_LoadsWithSeeThroughBackground()
+    {
+        WpfHost.Run(() =>
+        {
+            var image = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/BudsTray;component/Assets/buds.png"));
+            var bgra = new System.Windows.Media.Imaging.FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+            int w = bgra.PixelWidth, h = bgra.PixelHeight;
+            var px = new byte[w * h * 4];
+            bgra.CopyPixels(px, w * 4, 0);
+            Assert.Equal(0, px[3]); // top-left corner is see-through
+            Assert.Equal(255, px[((h * 3 / 4) * w + w / 2) * 4 + 3]); // the case front is solid
+            Assert.InRange(h, 300, 400); // sharp at 2x, not the 1600 px original
+        });
+    }
+
+    [Fact]
+    public void Flyout_ShowsTheBudsPhoto()
     {
         WpfHost.Run(() =>
         {
             BudsTray.Themes.ThemeManager.Apply(Application.Current, dark: true);
-            var art = new BudsIllustration();
-            art.Measure(new Size(240, 120));
-            art.Arrange(new Rect(0, 0, 240, 120));
-            var paths = Descendants(art).OfType<System.Windows.Shapes.Path>().ToList();
-            Assert.Equal(25, paths.Count); // every shape in the Figma export
-            Assert.All(paths, p => Assert.Contains(((SolidColorBrush)p.Fill).Color.ToString(), new[] { "#FF2E3440", "#FF1C2028", "#FF5A6272" }));
+            var view = new FlyoutView();
+            var art = (FrameworkElement)view.FindName("Art");
+            var image = Assert.IsType<System.Windows.Controls.Image>(art);
+            Assert.EndsWith("Assets/buds.png", image.Source.ToString());
         });
     }
 

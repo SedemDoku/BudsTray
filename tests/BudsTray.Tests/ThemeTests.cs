@@ -16,10 +16,8 @@ public class ThemeTests
             var app = Application.Current;
             ThemeManager.Apply(app, dark: true);
             Assert.Equal("#FF202020", Hex(app.Resources["BgFlyout"]));
-            Assert.Equal("#FF2E3440", Hex(app.Resources["BudBody"]));
             ThemeManager.Apply(app, dark: false);
             Assert.Equal("#FFF3F3F3", Hex(app.Resources["BgFlyout"]));
-            Assert.Equal("#FFD9DCE3", Hex(app.Resources["BudBody"]));
             Assert.Single(app.Resources.MergedDictionaries, d => d.Contains("BgFlyout"));
         });
     }
