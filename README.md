@@ -8,7 +8,7 @@ There's no catalog and no network: the app asks the buds what they support and s
 ## Requirements
 
 - Windows 10/11 with the buds paired and connected.
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the app is a framework-dependent build, about 300 KB).
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (the app is a framework-dependent build, under 1 MB; it uses the runtime's WPF).
 - Close MiBudsClient while BudsTray runs: only one app can hold the buds' control channel.
 
 ## Build
@@ -22,11 +22,18 @@ Run the tests with `dotnet test tests\BudsTray.Tests`.
 
 ## Use
 
-- **Tray icon:** the lowest bud's battery. Hover for left, right and case.
-- **Left-click:** the panel. "More ▸" opens touch controls (marked unconfirmed until a phone capture confirms the action list).
-- **Right-click:** Game Mode, noise mode, Open panel, Start with Windows, Reconnect, Exit.
-- Every change is read back from the buds. If they refuse it you see "Buds didn't accept that"; if they acknowledge it but
-  the read-back still shows the old value you see "Buds didn't apply that".
+![BudsTray flyout](docs/screenshots/flyout-dark.png)
+
+- **Tray icon:** a battery filled to the lowest bud's level (green, yellow under 40 %, red under 20 %; a bolt while charging;
+  an empty grey outline when not connected). Hover for left, right and case.
+- **Left-click:** the flyout. It follows your Windows light/dark theme and accent colour. From top to bottom: battery rings for
+  left, case and right; noise control (off / transparency / noise cancelling) with strength and adaptive noise cancelling;
+  tiles for Game mode, Spatial audio (right-click it for head tracking), Two devices and Ear detection (read-only until its
+  write format is confirmed); Equalizer and Sound scene; **Touch controls ›** for each gesture on the left and right bud.
+- **"…" in the flyout, or right-click the tray icon:** Start with Windows, Reconnect, Exit.
+- Every change is read back from the buds and the control shows what they report. If they refuse a change, a red message
+  says so ("Game mode didn't change") and the control snaps back.
+- `BudsTray.exe --show` opens the flyout at start.
 - Settings live in `%APPDATA%\BudsTray\settings.json`. To pin a device, set `"DeviceAddress": "54:84:50:08:C9:F7"`.
 
 ## Probe
