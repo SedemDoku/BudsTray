@@ -120,7 +120,7 @@ public sealed class FlyoutViewModel : Observable
         var connected = status == ConnectionStatus.Connected;
 
         IsConnected = connected;
-        IsConnecting = status is ConnectionStatus.Connecting or ConnectionStatus.Searching;
+        IsConnecting = status == ConnectionStatus.Connecting;
         Name = s.Info?.Name ?? "Your buds";
         StatusText = status switch
         {
@@ -130,9 +130,12 @@ public sealed class FlyoutViewModel : Observable
             ConnectionStatus.ChannelBusy => "Another app is using your buds",
             _ => "Not connected",
         };
-        (OfflineTitle, OfflineDetail) = status == ConnectionStatus.ChannelBusy
-            ? ("Another app is using your buds", "Close MiBudsClient or any other buds app, then try again.")
-            : ("Take your buds out of the case", "BudsTray connects on its own when they wake up.\nIf another app is using them, close it first.");
+        (OfflineTitle, OfflineDetail) = status switch
+        {
+            ConnectionStatus.ChannelBusy => ("Another app is using your buds", "Close MiBudsClient or any other buds app, then try again."),
+            ConnectionStatus.Connecting => ("Connecting to your buds…", "This takes a few seconds."),
+            _ => ("Take your buds out of the case", "BudsTray connects on its own when they wake up.\nIf another app is using them, close it first."),
+        };
         Firmware = s.Info?.Firmware is { } fw ? $"Firmware {fw}" : "";
 
         Left.Update(connected ? s.Battery?.Left : null);
@@ -168,7 +171,9 @@ public sealed class FlyoutViewModel : Observable
         {
             var index = choices.ToList().FindIndex(c => c.Value == s.Noise!.Level);
             LevelMax = choices.Count - 1;
-            LevelIndex = Math.Max(index, 0);
+            // A level outside the list sits at the nearest choice instead of jumping to the start.
+            LevelIndex = index >= 0 ? index
+                : choices.Select((c, i) => (i, d: Math.Abs(c.Value - s.Noise!.Level))).MinBy(x => x.d).i;
             LevelText = index < 0 ? $"Level {s.Noise!.Level}"
                 : s.Noise!.Mode == SettingIds.NoiseAnc ? $"Level {choices[index].Name}" : choices[index].Name;
         }
@@ -250,7 +255,7 @@ public sealed class FlyoutViewModel : Observable
         if (_controller.State.Noise is not { } noise) return Task.CompletedTask;
         var choices = PanelRows.LevelChoices(noise.Mode);
         if (index < 0 || index >= choices.Count || choices[index].Value == noise.Level) return Task.CompletedTask;
-        if (index == _pendingLevel) return Task.CompletedTask; // mouse-up and lost-capture both commit the same drag
+        if (index == LevelIndex || index == _pendingLevel) return Task.CompletedTask; // not moved, or the same drag committed twice (mouse-up and lost capture)
         return CommitLevelCoreAsync(noise.Mode, index, choices[index].Value);
     }
 

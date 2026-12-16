@@ -87,7 +87,8 @@ public partial class FlyoutView
 
     private void ShowConnection()
     {
-        StatusDot.Fill = (Brush)FindResource(Vm.IsConnected ? "StatusGood" : "TextTertiary");
+        // A resource reference, not a one-time lookup, so the dot follows a live light/dark switch.
+        StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, Vm.IsConnected ? "StatusGood" : "TextTertiary");
         Art.Opacity = Vm.IsConnected ? 1 : 0.45;
     }
 

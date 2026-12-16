@@ -73,6 +73,29 @@ public sealed class FlyoutWindow : Window
         var size = new System.Drawing.Size((int)Math.Ceiling(ActualWidth * a.Scale), (int)Math.Ceiling(ActualHeight * a.Scale));
         var at = FlyoutPlacement.Compute(a.Area, a.Bounds, a.Cursor, size, a.Scale);
         Move(at.X, at.Y);
+        ReattachOpenDropdowns();
+    }
+
+    /// <summary>An open dropdown is its own window; after the flyout moves, make it recompute its spot under its box.</summary>
+    private void ReattachOpenDropdowns()
+    {
+        foreach (var box in Descendants(this).OfType<System.Windows.Controls.ComboBox>().Where(b => b.IsDropDownOpen))
+        {
+            if (box.Template?.FindName("PART_Popup", box) is not System.Windows.Controls.Primitives.Popup popup) continue;
+            var offset = popup.HorizontalOffset;
+            popup.HorizontalOffset = offset + 1;
+            popup.HorizontalOffset = offset;
+        }
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
+        }
     }
 
     private void Move(int x, int y)

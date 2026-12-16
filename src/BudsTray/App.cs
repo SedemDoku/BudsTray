@@ -35,7 +35,7 @@ public sealed class App : Application
     private void OnPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e) =>
         Dispatcher.BeginInvoke(() =>
         {
-            ThemeManager.Apply(this, Theme.AppsDark);
-            _tray?.Refresh();
+            ThemeManager.ApplyIfChanged(this, Theme.AppsDark);
+            _tray?.Refresh(); // the tray icon follows the taskbar theme, which can change on its own
         });
 }
