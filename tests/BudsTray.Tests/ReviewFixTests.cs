@@ -136,7 +136,9 @@ public class ReviewFixTests
 
         await WaitUntil(() => controller.Status == ConnectionStatus.NotConnected, "link dropped");
         Assert.Equal(1, instances[0].DisposeCount);
-        await WaitUntil(() => time.PendingTimers > 0, "backoff timer");
+        // Wait for the 2 s reconnect timer itself: just after the drop, the old link's 5 min battery timer can
+        // still be pending, and advancing then would run before the reconnect timer exists.
+        await WaitUntil(() => time.HasTimerDueWithin(TimeSpan.FromSeconds(2.5)), "backoff timer");
         time.Advance(TimeSpan.FromSeconds(2));
         await WaitUntil(() => controller.Status == ConnectionStatus.Connected && instances.Count == 2, "reconnected");
         stop.Cancel();

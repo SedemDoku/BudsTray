@@ -11,6 +11,10 @@ public sealed class ManualTime : TimeProvider
 
     public int PendingTimers { get { lock (_lock) return _timers.Count(t => t.DueAt is not null); } }
 
+    /// <summary>True when a timer is due within <paramref name="span"/> of now. Lets a test wait for one specific timer
+    /// (say a 2 s reconnect) while a longer one (the 5 min battery refresh) may still be pending.</summary>
+    public bool HasTimerDueWithin(TimeSpan span) { lock (_lock) return _timers.Any(t => t.DueAt is { } due && due <= _now + span); }
+
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         var timer = new Timer(this, callback, state);

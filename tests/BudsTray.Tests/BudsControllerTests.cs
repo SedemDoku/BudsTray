@@ -164,7 +164,7 @@ public sealed class BudsControllerTests : IAsyncDisposable
         Current.Drop();
         await WaitUntil(() => c.Status == ConnectionStatus.NotConnected, "NotConnected after drop");
         Assert.Null(c.State.LowLatency);
-        await WaitUntil(() => _time.PendingTimers > 0, "backoff timer");
+        await WaitUntil(() => _time.HasTimerDueWithin(TimeSpan.FromSeconds(2.5)), "backoff timer"); // not the old battery timer
         _time.Advance(TimeSpan.FromSeconds(1.9));
         await Task.Delay(100);
         Assert.Equal(1, InstanceCount);
