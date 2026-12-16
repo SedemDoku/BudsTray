@@ -9,6 +9,9 @@ public sealed class App : Application
 {
     private TrayApp? _tray;
 
+    /// <summary>Open the flyout right after start (`BudsTray.exe --show`).</summary>
+    public bool ShowAtStart { get; init; }
+
     public App()
     {
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -20,6 +23,7 @@ public sealed class App : Application
         ThemeManager.Apply(this, Theme.AppsDark);
         SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
         _tray = new TrayApp(this);
+        if (ShowAtStart) Dispatcher.BeginInvoke(_tray.OpenFlyout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
     protected override void OnExit(ExitEventArgs e)

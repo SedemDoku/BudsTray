@@ -8,7 +8,7 @@ using Forms = System.Windows.Forms;
 namespace BudsTray;
 
 /// <summary>The tray icon, its menu, and the wiring to the controller. Everything here runs on the WPF UI thread.</summary>
-public sealed class TrayApp
+public sealed class TrayApp : Views.IFlyoutHost
 {
     private readonly Application _app;
     private readonly BudsController _controller;
@@ -21,6 +21,8 @@ public sealed class TrayApp
     private readonly Task _run;
     private System.Drawing.Icon? _currentIcon;
     private int _refreshQueued;
+    private Views.FlyoutWindow? _flyout;
+    private ViewModels.FlyoutViewModel? _vm;
 
     public TrayApp(Application app)
     {
@@ -64,10 +66,21 @@ public sealed class TrayApp
 
     public BudsController Controller => _controller;
 
-    private void OpenFlyout()
+    public void OpenFlyout()
     {
-        // The flyout window arrives in a later task.
+        if (_flyout is null)
+        {
+            _vm = new ViewModels.FlyoutViewModel(_controller, a => _app.Dispatcher.BeginInvoke(a));
+            _vm.Attach();
+            _flyout = new Views.FlyoutWindow(_vm, this);
+        }
+        if (_flyout.IsVisible) { _flyout.HideNow(); return; }
+        // Clicking the tray icon deactivates (and hides) an open flyout first; don't reopen it on the same click.
+        if (Environment.TickCount64 - _flyout.HiddenAt < 300) return;
+        _flyout.ShowNearTray();
     }
+
+    public bool StartupEnabled => StartupRegistration.IsEnabled();
 
     private async Task RunCommand(Func<BudsController, Task<CommandResult>> command)
     {
@@ -133,6 +146,8 @@ public sealed class TrayApp
         {
             // Shutting down anyway.
         }
+        _vm?.Detach();
+        _flyout?.Close();
         _icon.Visible = false;
         _icon.Dispose();
         _currentIcon?.Dispose();

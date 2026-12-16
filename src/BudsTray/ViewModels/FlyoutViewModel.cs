@@ -332,5 +332,8 @@ public sealed class FlyoutViewModel : Observable
             };
         }
         Refresh();
+        RaiseAll();
+        foreach (var t in Tiles) t.RaiseAll();
+        foreach (var r in GestureRows) r.RaiseAll();
     }
 }
