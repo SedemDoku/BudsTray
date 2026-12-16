@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -22,6 +24,12 @@
     <ProjectReference Include="..\..\src\BudsTray.Core\BudsTray.Core.csproj" />
     <ProjectReference Include="..\..\src\BudsTray.Cli\BudsTray.Cli.csproj" />
     <ProjectReference Include="..\..\src\BudsTray\BudsTray.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
   </ItemGroup>
 
 </Project>

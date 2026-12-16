@@ -8,8 +8,7 @@ internal static class Program
         using var single = new Mutex(initiallyOwned: true, @"Local\BudsTray.SingleInstance", out var first);
         if (!first) return;
 
-        ApplicationConfiguration.Initialize();
-        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-        Application.Run(new TrayApp());
+        System.Windows.Forms.Application.SetHighDpiMode(System.Windows.Forms.HighDpiMode.PerMonitorV2);
+        new App().Run();
     }
 }
