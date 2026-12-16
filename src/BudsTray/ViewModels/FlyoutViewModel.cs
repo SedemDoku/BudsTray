@@ -20,6 +20,7 @@ public sealed class FlyoutViewModel : Observable
     private readonly Action<Action> _post;
     private int _busy;
     private int _refreshQueued;
+    private int? _pendingLevel;
 
     private string _name = "Your buds", _statusText = "", _firmware = "", _offlineTitle = "", _offlineDetail = "";
     private bool _isConnected, _isConnecting, _hasNoise, _hasLevel, _showAdaptive, _adaptiveOn, _headTracking;
@@ -249,7 +250,21 @@ public sealed class FlyoutViewModel : Observable
         if (_controller.State.Noise is not { } noise) return Task.CompletedTask;
         var choices = PanelRows.LevelChoices(noise.Mode);
         if (index < 0 || index >= choices.Count || choices[index].Value == noise.Level) return Task.CompletedTask;
-        return Run("Strength", c => c.SetNoiseLevelAsync(noise.Mode, choices[index].Value));
+        if (index == _pendingLevel) return Task.CompletedTask; // mouse-up and lost-capture both commit the same drag
+        return CommitLevelCoreAsync(noise.Mode, index, choices[index].Value);
+    }
+
+    private async Task CommitLevelCoreAsync(byte mode, int index, byte level)
+    {
+        _pendingLevel = index;
+        try
+        {
+            await Run("Strength", c => c.SetNoiseLevelAsync(mode, level));
+        }
+        finally
+        {
+            if (_pendingLevel == index) _pendingLevel = null;
+        }
     }
 
     public Task SetAdaptiveAsync(bool on) => Run("Adaptive noise cancelling", c => c.SetAdaptiveAncAsync(on));
@@ -273,7 +288,7 @@ public sealed class FlyoutViewModel : Observable
             : Task.CompletedTask;
 
     public Task SetEqAsync(Choice? choice) =>
-        choice is null || choice.Value == _controller.State.EqPreset
+        choice is null || choice == EqSelected // the dropdown echoing what it is shown is not a user choice
             ? Task.CompletedTask : Run("Equalizer", c => c.SetEqPresetAsync(choice.Value));
 
     public Task SetSceneAsync(Choice? choice)
@@ -289,7 +304,7 @@ public sealed class FlyoutViewModel : Observable
         if (choice is null) return Task.CompletedTask;
         var map = _controller.State.Gestures?.Map;
         if (map is null || !map.TryGetValue(row.Gesture, out var now)) return Task.CompletedTask;
-        if ((TouchSide == Side.Left ? now.Left : now.Right) == choice.Value) return Task.CompletedTask;
+        if (choice == row.Selected || (TouchSide == Side.Left ? now.Left : now.Right) == choice.Value) return Task.CompletedTask;
         var side = TouchSide;
         return Run(row.Name, c => c.SetGestureAsync(row.Gesture, side, choice.Value));
     }
@@ -331,6 +346,7 @@ public sealed class FlyoutViewModel : Observable
                 _ => FailedDetail,
             };
         }
+        if (_busy > 0) return; // another command is still running: it refreshes, and snaps controls back, when it ends
         Refresh();
         RaiseAll();
         foreach (var t in Tiles) t.RaiseAll();
