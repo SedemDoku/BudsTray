@@ -32,6 +32,10 @@ public sealed class BudsController : IAsyncDisposable
     private BudsState _state = BudsState.Empty;
     private ConnectionStatus _status = ConnectionStatus.Searching;
     private TaskCompletionSource _kick = NewKick();
+    private int _timeouts;
+
+    /// <summary>Unanswered requests in a row before a link that is still "up" is treated as dead.</summary>
+    public const int DeadLinkTimeouts = 2;
 
     public BudsController(Func<ulong, IBudsTransport> transportFactory, Func<IReadOnlyList<PairedBuds>> findBuds,
         TimeProvider time, ulong? fixedAddress)
@@ -93,7 +97,15 @@ public sealed class BudsController : IAsyncDisposable
             }
 
             failures = 0;
-            await RunSessionAsync(session, ct);
+            try
+            {
+                await RunSessionAsync(session, ct);
+            }
+            catch (Exception) when (!ct.IsCancellationRequested)
+            {
+                // Nothing may end the reconnect loop except shutdown.
+                Set(status: ConnectionStatus.NotConnected);
+            }
             if (ct.IsCancellationRequested) return;
             if (!await WaitAsync(Backoff[0], ct)) return;
         }
@@ -114,12 +126,17 @@ public sealed class BudsController : IAsyncDisposable
         if (session is null) return;
         try
         {
-            var info = await FeatureReader.ReadInfoAsync(session, CancellationToken.None);
-            if (info?.Battery is { } battery) Update(s => s with { Battery = battery });
+            var reply = await session.RequestAsync(TargetInfo.Opcode, TargetInfo.RequestAll, CommandTimeout, CancellationToken.None);
+            Answered();
+            if (reply.Status == 0 && TargetInfo.ParseFields(reply.Data).Battery is { } battery) Update(s => s with { Battery = battery });
         }
-        catch (IOException)
+        catch (TimeoutException)
         {
-            // The session's Closed handler takes it from here.
+            TimedOut(session);
+        }
+        catch (Exception e) when (e is IOException or FormatException)
+        {
+            // IOException: the session's Closed handler takes it from here. FormatException: keep the last battery.
         }
     }
 
@@ -157,10 +174,16 @@ public sealed class BudsController : IAsyncDisposable
         try
         {
             var reply = await session.RequestAsync(opcode, payload, CommandTimeout, CancellationToken.None);
+            Answered();
             if (reply.Status != 0) return CommandResult.Rejected;
             return await ReadBackAsync(session, SettingIds.Noise, s => s.Noise?.Mode == mode);
         }
-        catch (Exception e) when (e is TimeoutException or IOException)
+        catch (TimeoutException)
+        {
+            TimedOut(session);
+            return CommandResult.Failed;
+        }
+        catch (IOException)
         {
             return CommandResult.Failed;
         }
@@ -181,7 +204,12 @@ public sealed class BudsController : IAsyncDisposable
         {
             var outcome = await session.WriteConfigAsync(writeId, value, CommandTimeout, CancellationToken.None);
             if (outcome == WriteOutcome.Rejected) return CommandResult.Rejected;
-            if (outcome == WriteOutcome.Timeout) return CommandResult.Failed;
+            if (outcome == WriteOutcome.Timeout)
+            {
+                TimedOut(session);
+                return CommandResult.Failed;
+            }
+            Answered();
             return await ReadBackAsync(session, readId, applied);
         }
         catch (IOException)
@@ -193,8 +221,22 @@ public sealed class BudsController : IAsyncDisposable
     private async Task<CommandResult> ReadBackAsync(BudsSession session, ushort readId, Func<BudsState, bool> applied)
     {
         var read = await session.ReadConfigAsync(readId, CommandTimeout, CancellationToken.None);
+        if (read.Outcome == ReadOutcome.Timeout) TimedOut(session); else Answered();
         if (read.Outcome == ReadOutcome.Ok) Update(s => s.Apply(new Dictionary<ushort, byte[]> { [readId] = read.Value! }));
         return applied(State) ? CommandResult.Ok : CommandResult.Unconfirmed;
+    }
+
+    private void Answered() => Interlocked.Exchange(ref _timeouts, 0);
+
+    /// <summary>
+    /// A request went unanswered. After <see cref="DeadLinkTimeouts"/> in a row the link is treated as dead and closed,
+    /// so the reconnect loop takes over. This retries the connection, never a write.
+    /// </summary>
+    private void TimedOut(BudsSession session)
+    {
+        if (Interlocked.Increment(ref _timeouts) < DeadLinkTimeouts) return;
+        Interlocked.Exchange(ref _timeouts, 0);
+        _ = session.DisposeAsync().AsTask();
     }
 
     private async Task RunSessionAsync(BudsSession session, CancellationToken ct)
@@ -203,6 +245,7 @@ public sealed class BudsController : IAsyncDisposable
         session.Closed += _ => closed.TrySetResult();
         session.Notice += OnNotice;
         lock (_lock) _session = session;
+        Interlocked.Exchange(ref _timeouts, 0);
         try
         {
             if (session.IsClosed) return;
@@ -210,9 +253,12 @@ public sealed class BudsController : IAsyncDisposable
             lock (_lock) _state = state;
             Set(status: ConnectionStatus.Connected);
 
+            // The poll timer is cancelled with the session, so a closed session leaves no timer behind.
+            using var poll = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            _ = closed.Task.ContinueWith(_ => poll.Cancel(), TaskScheduler.Default);
             while (!closed.Task.IsCompleted && !ct.IsCancellationRequested)
             {
-                var tick = Task.Delay(BatteryRefresh, _time, ct);
+                var tick = Task.Delay(BatteryRefresh, _time, poll.Token);
                 await Task.WhenAny(closed.Task, tick);
                 if (tick.IsCompletedSuccessfully && !closed.Task.IsCompleted) await RefreshBatteryAsync();
             }

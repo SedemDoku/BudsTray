@@ -32,6 +32,8 @@ public sealed class BudsSession : IAsyncDisposable
     private readonly IBudsTransport _transport;
     private readonly FrameParser _parser;
     private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly SemaphoreSlim _sendLock = new(1, 1);
+    private Task? _disposed;
     private readonly CancellationTokenSource _stop = new();
     private readonly object _lock = new();
     private Pending? _pending;
@@ -57,6 +59,20 @@ public sealed class BudsSession : IAsyncDisposable
     public bool IsClosed { get { lock (_lock) return _closed; } }
 
     public static async Task<BudsSession> OpenAsync(IBudsTransport transport, Func<int, byte[]> random,
+        TimeSpan authTimeout, CancellationToken ct)
+    {
+        try
+        {
+            return await OpenCoreAsync(transport, random, authTimeout, ct);
+        }
+        catch
+        {
+            await transport.DisposeAsync();
+            throw;
+        }
+    }
+
+    private static async Task<BudsSession> OpenCoreAsync(IBudsTransport transport, Func<int, byte[]> random,
         TimeSpan authTimeout, CancellationToken ct)
     {
         await transport.ConnectAsync(ct);
@@ -116,7 +132,7 @@ public sealed class BudsSession : IAsyncDisposable
             }
             try
             {
-                await _transport.SendAsync(Frame.Command(opcode, pending.Counter, payload.Span), ct);
+                await SendAsync(Frame.Command(opcode, pending.Counter, payload.Span), ct);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
@@ -169,13 +185,57 @@ public sealed class BudsSession : IAsyncDisposable
         }
     }
 
-    public async ValueTask DisposeAsync()
+    /// <summary>Safe to call more than once and from several threads; later calls wait for the first.</summary>
+    public ValueTask DisposeAsync()
     {
-        _stop.Cancel();
-        Close(null);
-        await _transport.DisposeAsync();
-        try { await _readLoop; } catch { /* already reported through Closed */ }
-        _stop.Dispose();
+        var first = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = Interlocked.CompareExchange(ref _disposed, first.Task, null);
+        if (running is not null) return new ValueTask(running);
+        _ = DisposeCoreAsync(first);
+        return new ValueTask(first.Task);
+    }
+
+    private async Task DisposeCoreAsync(TaskCompletionSource done)
+    {
+        try
+        {
+            _stop.Cancel();
+            Close(null);
+            await _transport.DisposeAsync().ConfigureAwait(false);
+            try { await _readLoop.ConfigureAwait(false); } catch { /* already reported through Closed */ }
+        }
+        finally
+        {
+            done.TrySetResult();
+        }
+    }
+
+    private async Task SendAsync(byte[] frame, CancellationToken ct)
+    {
+        await _sendLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            await _transport.SendAsync(frame, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _sendLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// The buds set flag bits 7 and 6 on a frame that wants an acknowledgement (MiBudsClient dispatch.py);
+    /// the ACK is <c>04 &lt;op&gt; [00, seq]</c>. This is a protocol reply, never a settings write.
+    /// </summary>
+    private void Acknowledge(Frame frame)
+    {
+        if ((frame.Flags & 0xC0) != 0xC0 || frame.Payload.Length == 0) return;
+        var ack = Frame.Encode(Frame.ReplyFlags, frame.Opcode, [0x00, frame.Payload[0]]);
+        _ = Task.Run(async () =>
+        {
+            try { await SendAsync(ack, _stop.Token).ConfigureAwait(false); }
+            catch { /* the read loop reports a dead channel */ }
+        });
     }
 
     private async Task ReadLoopAsync(List<Frame> leftover)
@@ -207,7 +267,8 @@ public sealed class BudsSession : IAsyncDisposable
         {
             if (frame.FromBuds)
             {
-                try { Notice?.Invoke(frame); } catch { /* a faulty subscriber must not kill the reader */ }
+                Acknowledge(frame);
+                RaiseNotice(frame);
                 continue;
             }
             TaskCompletionSource<Reply>? match = null;
@@ -216,8 +277,14 @@ public sealed class BudsSession : IAsyncDisposable
                 if (_pending is { } p && p.Opcode == frame.Opcode && frame.Payload.Length >= 2 && frame.Payload[1] == p.Counter)
                     match = p.Completion;
             }
-            match?.TrySetResult(new Reply(frame.Payload[0], frame.Payload[2..]));
+            if (match is not null) match.TrySetResult(new Reply(frame.Payload[0], frame.Payload[2..]));
+            else if (frame.Opcode == 0xF4) RaiseNotice(frame); // state change sent with reply flags
         }
+    }
+
+    private void RaiseNotice(Frame frame)
+    {
+        try { Notice?.Invoke(frame); } catch { /* a faulty subscriber must not kill the reader */ }
     }
 
     private void Close(Exception? cause)

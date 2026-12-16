@@ -79,7 +79,7 @@ public sealed class BudsControllerTests : IAsyncDisposable
         c.Changed += () => Interlocked.Increment(ref changed);
         Current.Push(Frame.Encode(0x87, 0xF4, [0x02, 0x03, 0x00, 0x2F, 0x01]));
         await WaitUntil(() => c.State.LowLatency == true, "LowLatency from notice");
-        Assert.True(changed > 0);
+        await WaitUntil(() => Volatile.Read(ref changed) > 0, "Changed raised");
     }
 
     [Fact]

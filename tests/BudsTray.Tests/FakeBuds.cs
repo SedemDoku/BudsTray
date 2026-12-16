@@ -21,6 +21,7 @@ public sealed class FakeBuds : IBudsTransport
     private bool _dropped;
     private int _authStep;
     private readonly bool _silentAuth;
+    private volatile bool _silenceAll;
 
     public FakeBuds(bool silentAuth = false) => _silentAuth = silentAuth;
 
@@ -36,6 +37,11 @@ public sealed class FakeBuds : IBudsTransport
     public void Reject(ushort id, byte status) { lock (_lock) _rejected[id] = status; }
 
     public void Silence(ushort id) { lock (_lock) _silenced.Add(id); }
+
+    /// <summary>Link stays up but nothing is answered (a silently dead link).</summary>
+    public void SilenceAll() => _silenceAll = true;
+
+    public int DisposeCount { get; private set; }
 
     public void IgnoreWrite(ushort id) { lock (_lock) _ignoredWrites.Add(id); }
 
@@ -91,6 +97,7 @@ public sealed class FakeBuds : IBudsTransport
 
     public ValueTask DisposeAsync()
     {
+        DisposeCount++;
         _toClient.Writer.TryComplete();
         return ValueTask.CompletedTask;
     }
@@ -125,6 +132,7 @@ public sealed class FakeBuds : IBudsTransport
     private void HandleCommand(Frame frame)
     {
         Sent.Add(frame);
+        if (_silenceAll || !frame.FromBuds) return; // silent link, or our ACK of a buds notice
         var p = frame.Payload;
         var counter = p[0];
         switch (frame.Opcode)
