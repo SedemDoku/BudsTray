@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BudsTray.Cli/BudsTray.Cli.csproj" />
+    <Project Path="src/BudsTray.Core/BudsTray.Core.csproj" />
+    <Project Path="src/BudsTray/BudsTray.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BudsTray.Tests/BudsTray.Tests.csproj" />
+  </Folder>
+</Solution>
