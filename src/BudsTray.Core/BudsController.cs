@@ -155,8 +155,18 @@ public sealed class BudsController : IAsyncDisposable
     public Task<CommandResult> SetNoiseLevelAsync(byte mode, byte level) =>
         WriteAsync(SettingIds.Noise, Codecs.NoiseLevelValue(mode, level), SettingIds.Noise, s => s.Noise == new NoiseState(mode, level));
 
-    public Task<CommandResult> SetSpatialAsync(SpatialState spatial) =>
-        WriteAsync(SettingIds.SpatialWrite, Codecs.Spatial(spatial), SettingIds.SpatialRead, s => s.Spatial == spatial);
+    /// <summary>
+    /// Writes spatial audio the way the phone does: always with preference 1 (on = 03, off = 02).
+    /// With preference 0 (01) the buds accept and store it, but you hear no effect. The read-back
+    /// checks only on/off, head tracking and surround, not the preference bits.
+    /// </summary>
+    public Task<CommandResult> SetSpatialAsync(SpatialState spatial)
+    {
+        var write = spatial with { Preference = SettingIds.SpatialPreferencePhone };
+        return WriteAsync(SettingIds.SpatialWrite, Codecs.Spatial(write), SettingIds.SpatialRead,
+            s => s.Spatial is { } now && now.Enabled == write.Enabled && now.HeadTracking == write.HeadTracking
+                 && now.VirtualSurround == write.VirtualSurround);
+    }
 
     public Task<CommandResult> SetSceneAsync(SceneState scene) =>
         WriteAsync(SettingIds.Scene, Codecs.Scene(scene), SettingIds.Scene,

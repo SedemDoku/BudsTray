@@ -49,6 +49,9 @@ public sealed class FakeBuds : IBudsTransport
     /// <summary>Buds that refuse the switch list (opcode 09), like a model without these switches.</summary>
     public bool SwitchesUnsupported { get; set; }
 
+    /// <summary>Report spatial audio without its preference bits, in case the real buds do.</summary>
+    public bool SpatialReadDropsPreference { get; set; }
+
     private readonly HashSet<byte> _ignoredSwitches = new();
 
     public void IgnoreSwitch(byte type) { lock (_lock) _ignoredSwitches.Add(type); }
@@ -202,6 +205,8 @@ public sealed class FakeBuds : IBudsTransport
     /// <summary>What the real buds did after these writes in the capture: echo Find my buds; run the fit test.</summary>
     private void AfterWrite(ushort id, byte[] value)
     {
+        // Spatial audio is written as 0x001D and reported as 0x001E, like the real buds.
+        if (id == 0x001D) Configs[0x001E] = SpatialReadDropsPreference ? [(byte)(value[0] & ~0x06)] : value;
         if (id == 0x0009) Notice(0x0009, value);
         if (id == 0x0005 && value is [0x01])
         {

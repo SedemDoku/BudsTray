@@ -15,6 +15,9 @@ public static class SettingIds
     public const ushort Wear = 0x000C;
     public const ushort SpatialWrite = 0x001D;
     public const ushort SpatialRead = 0x001E;
+
+    /// <summary>The spatial preference the phone always sends (bit 0x02 of 0x001D); MiBudsClient calls it "low latency".</summary>
+    public const byte SpatialPreferencePhone = 1;
     public const ushort AdaptiveAnc = 0x0025;
     public const ushort LowLatency = 0x002F;
     public const ushort AdaptiveSound = 0x0029;
