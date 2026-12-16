@@ -12,8 +12,25 @@ public static class Program
     public static async Task<int> Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "probe") return await ProbeAsync(args[1..]);
+        if (args.Length > 1 && args[0] == "decode") return Decode(args[1], args.Contains("--diff"));
         Console.Error.WriteLine("usage: BudsTray.Cli probe [--address XX:XX:XX:XX:XX:XX] [-v]");
+        Console.Error.WriteLine("       BudsTray.Cli decode <btsnoop_hci.log | bugreport.zip> [--diff]");
         return 1;
+    }
+
+    private static int Decode(string path, bool diffOnly)
+    {
+        try
+        {
+            var frames = Capture.RfcommExtractor.Extract(Capture.BtSnoopReader.ReadFile(path));
+            foreach (var line in Capture.CaptureFormatter.Format(frames, diffOnly)) Console.WriteLine(line);
+            return 0;
+        }
+        catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Console.Error.WriteLine($"Can't read {path}: {e.Message}");
+            return 2;
+        }
     }
 
     private static async Task<int> ProbeAsync(string[] args)
