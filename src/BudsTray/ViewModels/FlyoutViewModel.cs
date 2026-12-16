@@ -4,7 +4,7 @@ using BudsTray.Core.Features;
 
 namespace BudsTray.ViewModels;
 
-public enum FlyoutPage { Main, Touch }
+public enum FlyoutPage { Main, Touch, More }
 
 /// <summary>
 /// Everything the flyout shows, read from the controller. Commands write through the controller and
@@ -86,6 +86,45 @@ public sealed class FlyoutViewModel : Observable
     public Choice? SceneSelected { get => _sceneSelected; private set => Set(ref _sceneSelected, value); }
     public bool HasTouch { get => _hasTouch; private set => Set(ref _hasTouch, value); }
 
+    // More settings page: the features from the phone capture.
+    private bool _hasMore, _hasAutoAnswer, _autoAnswerOn, _hasAdaptiveSound, _adaptiveSoundOn, _hasPersonalizedAnc, _personalizedAncOn;
+    private bool _hasFitTest, _isFitTesting;
+    private string _fitLeftText = "", _fitRightText = "";
+    private BudSide? _ringing;
+    private CancellationTokenSource? _findTimer;
+
+    public bool HasMore { get => _hasMore; private set => Set(ref _hasMore, value); }
+    public bool HasAutoAnswer { get => _hasAutoAnswer; private set => Set(ref _hasAutoAnswer, value); }
+    public bool AutoAnswerOn { get => _autoAnswerOn; private set => Set(ref _autoAnswerOn, value); }
+    public bool HasAdaptiveSound { get => _hasAdaptiveSound; private set => Set(ref _hasAdaptiveSound, value); }
+    public bool AdaptiveSoundOn { get => _adaptiveSoundOn; private set => Set(ref _adaptiveSoundOn, value); }
+    public bool HasPersonalizedAnc { get => _hasPersonalizedAnc; private set => Set(ref _hasPersonalizedAnc, value); }
+    public bool PersonalizedAncOn { get => _personalizedAncOn; private set => Set(ref _personalizedAncOn, value); }
+    public bool HasFitTest { get => _hasFitTest; private set => Set(ref _hasFitTest, value); }
+    public bool IsFitTesting { get => _isFitTesting; private set => Set(ref _isFitTesting, value); }
+    public string FitLeftText { get => _fitLeftText; private set => Set(ref _fitLeftText, value); }
+    public string FitRightText { get => _fitRightText; private set => Set(ref _fitRightText, value); }
+
+    /// <summary>Which side Find my buds is ringing, or null when quiet.</summary>
+    public BudSide? Ringing
+    {
+        get => _ringing;
+        private set { if (Set(ref _ringing, value)) Raise(nameof(IsRinging)); }
+    }
+
+    public bool IsRinging => Ringing is not null;
+
+    /// <summary>Find my buds stops by itself after this long, so the buds are never left beeping.</summary>
+    public TimeSpan FindTimeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    public static string FitText(FitStatus status) => status switch
+    {
+        FitStatus.Testing => "Testing…",
+        FitStatus.Good => "Good seal",
+        FitStatus.CheckFit => "Check the fit",
+        _ => "Not tested",
+    };
+
     public string? ToastTitle { get => _toastTitle; private set => Set(ref _toastTitle, value); }
     public string? ToastDetail { get => _toastDetail; private set => Set(ref _toastDetail, value); }
 
@@ -159,6 +198,20 @@ public sealed class FlyoutViewModel : Observable
         HasTouch = connected && s.Gestures is { Map.Count: > 0 };
         if (!HasTouch && Page == FlyoutPage.Touch) Set(ref _page, FlyoutPage.Main, nameof(Page));
         RefreshGestures(HasTouch ? s.Gestures! : null);
+
+        HasMore = connected;
+        if (!HasMore && Page == FlyoutPage.More) Set(ref _page, FlyoutPage.Main, nameof(Page));
+        HasAutoAnswer = connected && s.AutoAnswer is not null;
+        AutoAnswerOn = s.AutoAnswer == true;
+        HasAdaptiveSound = connected && s.AdaptiveSound is not null;
+        AdaptiveSoundOn = s.AdaptiveSound == true;
+        HasPersonalizedAnc = connected && s.PersonalizedAnc is not null;
+        PersonalizedAncOn = s.PersonalizedAnc == true;
+        HasFitTest = connected && s.Fit is not null;
+        FitLeftText = FitText(s.Fit?.Left ?? FitStatus.NotTested);
+        FitRightText = FitText(s.Fit?.Right ?? FitStatus.NotTested);
+        IsFitTesting = s.Fit is { } fit && (fit.Left == FitStatus.Testing || fit.Right == FitStatus.Testing);
+        if (!connected) Ringing = null;
     }
 
     private void RefreshNoise(BudsState s)
@@ -281,6 +334,7 @@ public sealed class FlyoutViewModel : Observable
         {
             TileKind.GameMode => Run(tile.Label, c => c.SetLowLatencyAsync(!(state.LowLatency ?? false)), tile),
             TileKind.TwoDevices => Run(tile.Label, c => c.SetDualConnectionAsync(!(state.DualConnection ?? false)), tile),
+            TileKind.EarDetection => Run(tile.Label, c => c.SetEarDetectionAsync(!(state.EarDetection ?? false)), tile),
             TileKind.Spatial when state.Spatial is { } sp => Run(tile.Label, c => c.SetSpatialAsync(sp with { Enabled = !sp.Enabled }), tile),
             _ => Task.CompletedTask,
         };
@@ -313,6 +367,49 @@ public sealed class FlyoutViewModel : Observable
         return Run(row.Name, c => c.SetGestureAsync(row.Gesture, side, choice.Value));
     }
 
+    public Task SetAutoAnswerAsync(bool on) =>
+        on == AutoAnswerOn ? Task.CompletedTask : Run("Auto-answer calls", c => c.SetAutoAnswerAsync(on));
+
+    public Task SetAdaptiveSoundAsync(bool on) =>
+        on == AdaptiveSoundOn ? Task.CompletedTask : Run("Adaptive sound", c => c.SetAdaptiveSoundAsync(on));
+
+    public Task SetPersonalizedAncAsync(bool on) =>
+        on == PersonalizedAncOn ? Task.CompletedTask : Run("Personalized noise cancelling", c => c.SetPersonalizedAncAsync(on));
+
+    public async Task FindAsync(BudSide side)
+    {
+        _findTimer?.Cancel();
+        if (await Run("Find my buds", c => c.FindBudsAsync(side, on: true)) != CommandResult.Ok) return;
+        Ringing = side;
+        var timer = _findTimer = new CancellationTokenSource();
+        _ = StopLaterAsync(timer.Token);
+    }
+
+    private async Task StopLaterAsync(CancellationToken ct)
+    {
+        try
+        {
+            await Task.Delay(FindTimeout, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        _post(() => _ = StopFindingIfRingingAsync());
+    }
+
+    public async Task StopFindingAsync()
+    {
+        _findTimer?.Cancel();
+        _findTimer = null;
+        if (await Run("Find my buds", c => c.FindBudsAsync(BudSide.Both, on: false)) == CommandResult.Ok) Ringing = null;
+    }
+
+    /// <summary>Stops the beeping if this app started it; called when the flyout closes.</summary>
+    public Task StopFindingIfRingingAsync() => Ringing is null ? Task.CompletedTask : StopFindingAsync();
+
+    public Task RunFitTestAsync() => Run("Fit test", c => c.StartFitTestAsync());
+
     public Task ReconnectAsync() => _controller.ReconnectAsync();
 
     public void DismissToast()
@@ -321,7 +418,7 @@ public sealed class FlyoutViewModel : Observable
         ToastDetail = null;
     }
 
-    private async Task Run(string setting, Func<BudsController, Task<CommandResult>> command, TileViewModel? tile = null)
+    private async Task<CommandResult> Run(string setting, Func<BudsController, Task<CommandResult>> command, TileViewModel? tile = null)
     {
         _busy++;
         if (tile is not null) tile.IsBusy = true;
@@ -350,10 +447,11 @@ public sealed class FlyoutViewModel : Observable
                 _ => FailedDetail,
             };
         }
-        if (_busy > 0) return; // another command is still running: it refreshes, and snaps controls back, when it ends
+        if (_busy > 0) return result; // another command is still running: it refreshes, and snaps controls back, when it ends
         Refresh();
         RaiseAll();
         foreach (var t in Tiles) t.RaiseAll();
         foreach (var r in GestureRows) r.RaiseAll();
+        return result;
     }
 }

@@ -75,14 +75,13 @@ public partial class FlyoutView
 
     private void ShowPage(bool animate)
     {
-        var touch = Vm.Page == FlyoutPage.Touch;
-        var (show, hide) = touch ? (TouchPage, MainPage) : ((StackPanel)MainPage, TouchPage);
+        StackPanel show = Vm.Page switch { FlyoutPage.Touch => TouchPage, FlyoutPage.More => MorePage, _ => MainPage };
         if (show.Visibility == Visibility.Visible) return;
-        hide.Visibility = Visibility.Collapsed;
-        show.Visibility = Visibility.Visible;
-        Footer.Visibility = touch ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var page in new[] { MainPage, TouchPage, MorePage }) page.Visibility = page == show ? Visibility.Visible : Visibility.Collapsed;
+        var sub = Vm.Page != FlyoutPage.Main;
+        Footer.Visibility = sub ? Visibility.Collapsed : Visibility.Visible;
         Scroller.ScrollToTop();
-        if (animate) Slide(show, touch ? 24 : -24, 160);
+        if (animate) Slide(show, sub ? 24 : -24, 160);
     }
 
     private void ShowConnection()
@@ -170,6 +169,27 @@ public partial class FlyoutView
     private void OnTouch(object sender, RoutedEventArgs e) => Vm.Page = FlyoutPage.Touch;
 
     private void OnBack(object sender, RoutedEventArgs e) => Vm.Page = FlyoutPage.Main;
+
+    private void OnMoreSettings(object sender, RoutedEventArgs e) => Vm.Page = FlyoutPage.More;
+
+    private async void OnAutoAnswer(object sender, RoutedEventArgs e) =>
+        await Vm.SetAutoAnswerAsync(((CheckBox)sender).IsChecked == true);
+
+    private async void OnAdaptiveSound(object sender, RoutedEventArgs e) =>
+        await Vm.SetAdaptiveSoundAsync(((CheckBox)sender).IsChecked == true);
+
+    private async void OnPersonalizedAnc(object sender, RoutedEventArgs e) =>
+        await Vm.SetPersonalizedAncAsync(((CheckBox)sender).IsChecked == true);
+
+    private async void OnFindLeft(object sender, RoutedEventArgs e) => await Vm.FindAsync(BudSide.Left);
+
+    private async void OnFindRight(object sender, RoutedEventArgs e) => await Vm.FindAsync(BudSide.Right);
+
+    private async void OnFindBoth(object sender, RoutedEventArgs e) => await Vm.FindAsync(BudSide.Both);
+
+    private async void OnStopFind(object sender, RoutedEventArgs e) => await Vm.StopFindingAsync();
+
+    private async void OnFitTest(object sender, RoutedEventArgs e) => await Vm.RunFitTestAsync();
 
     private void OnLeftBud(object sender, RoutedEventArgs e) => Vm.TouchSide = Side.Left;
 

@@ -108,6 +108,7 @@ public sealed class FlyoutWindow : Window
     {
         if (!IsVisible) return;
         HiddenAt = Environment.TickCount64;
+        _ = _vm.StopFindingIfRingingAsync(); // never leave the buds beeping behind a closed flyout
         _anchor = null;
         Hide();
     }

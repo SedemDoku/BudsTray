@@ -180,20 +180,35 @@
                                       SelectedItem="{Binding SceneSelected, Mode=OneWay}" SelectionChanged="OnScene" AutomationProperties.Name="Sound scene" />
                         </Grid>
                     </Border>
-                    <Button Style="{StaticResource Row}" Click="OnTouch" Margin="0,0,0,4" AutomationProperties.Name="Touch controls"
-                            Visibility="{Binding HasTouch, Converter={StaticResource Visible}}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <v:IconView Geometry="{StaticResource Icon.Touch}" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Text="Touch controls" Style="{StaticResource Text}" VerticalAlignment="Center" Margin="12,0" />
-                            <v:IconView Grid.Column="2" Geometry="{StaticResource Icon.ChevronRight}" Width="16" Height="16" VerticalAlignment="Center"
-                                        Foreground="{DynamicResource TextSecondary}" />
-                        </Grid>
-                    </Button>
+                    <!-- Touch controls and More settings share one row, so the page still fits a 1080p screen at 125 % -->
+                    <UniformGrid Columns="2" Margin="0,0,0,4" Visibility="{Binding HasMore, Converter={StaticResource Visible}}">
+                        <Button Style="{StaticResource Row}" Click="OnTouch" Margin="0,0,2,0" AutomationProperties.Name="Touch controls" IsEnabled="{Binding HasTouch}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <v:IconView Geometry="{StaticResource Icon.Touch}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="Touch controls" Style="{StaticResource Text}" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
+                                <v:IconView Grid.Column="2" Geometry="{StaticResource Icon.ChevronRight}" Width="16" Height="16" VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TextSecondary}" />
+                            </Grid>
+                        </Button>
+                        <Button Style="{StaticResource Row}" Click="OnMoreSettings" Margin="2,0,0,0" AutomationProperties.Name="More settings">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <v:IconView Geometry="{StaticResource Icon.More}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="More settings" Style="{StaticResource Text}" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
+                                <v:IconView Grid.Column="2" Geometry="{StaticResource Icon.ChevronRight}" Width="16" Height="16" VerticalAlignment="Center"
+                                            Foreground="{DynamicResource TextSecondary}" />
+                            </Grid>
+                        </Button>
+                    </UniformGrid>
                 </StackPanel>
 
                 <!-- ================= TOUCH PAGE ================= -->
@@ -233,6 +248,109 @@
                     </Border>
                     <TextBlock Style="{StaticResource Small}" TextWrapping="Wrap" TextTrimming="None" Margin="4,10,4,0"
                                Text="Each change is read back from the buds. Choices come from the buds' own list where they report one." />
+                </StackPanel>
+
+                <!-- ================= MORE SETTINGS PAGE ================= -->
+                <StackPanel x:Name="MorePage" Visibility="Collapsed">
+                    <StackPanel.RenderTransform><TranslateTransform /></StackPanel.RenderTransform>
+                    <StackPanel Orientation="Horizontal" Margin="-6,0,0,12">
+                        <Button Style="{StaticResource IconButton}" Click="OnBack" ToolTip="Back" AutomationProperties.Name="Back">
+                            <v:IconView Geometry="{StaticResource Icon.Back}" Foreground="{DynamicResource TextPrimary}" />
+                        </Button>
+                        <TextBlock Text="More settings" Style="{StaticResource Title}" FontSize="15" VerticalAlignment="Center" Margin="6,0,0,0" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource Card}" Padding="12,4" Margin="0,0,0,10">
+                        <StackPanel>
+                        <Grid MinHeight="44" Visibility="{Binding HasAutoAnswer, Converter={StaticResource Visible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Auto-answer calls" Style="{StaticResource Text}" />
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                      IsChecked="{Binding AutoAnswerOn, Mode=OneWay}" Click="OnAutoAnswer" AutomationProperties.Name="Auto-answer calls" />
+                        </Grid>
+                        <Grid MinHeight="44" Visibility="{Binding HasAdaptiveSound, Converter={StaticResource Visible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Adaptive sound" Style="{StaticResource Text}" />
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                      IsChecked="{Binding AdaptiveSoundOn, Mode=OneWay}" Click="OnAdaptiveSound" AutomationProperties.Name="Adaptive sound" />
+                        </Grid>
+                        <Grid MinHeight="44" Visibility="{Binding HasPersonalizedAnc, Converter={StaticResource Visible}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Personalized noise cancelling" Style="{StaticResource Text}" />
+                                <TextBlock Text="Matched from one phone capture" Style="{StaticResource Small}" />
+                            </StackPanel>
+                            <CheckBox Grid.Column="1" Style="{StaticResource Switch}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                      IsChecked="{Binding PersonalizedAncOn, Mode=OneWay}" Click="OnPersonalizedAnc" AutomationProperties.Name="Personalized noise cancelling" />
+                        </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Find my buds" Style="{StaticResource Title}" />
+                            <TextBlock Text="Take them out of your ears first: they beep loudly." Style="{StaticResource Small}" Margin="0,2,0,10" />
+                            <Border Background="{DynamicResource BgControl}" CornerRadius="8" Padding="3"
+                                    Visibility="{Binding IsRinging, Converter={StaticResource Hidden}}">
+                                <UniformGrid Columns="3">
+                            <Button Style="{StaticResource SideSegment}" Margin="0,0,2,0" Click="OnFindLeft" AutomationProperties.Name="Ring left">
+                                <TextBlock Text="Left" Style="{StaticResource Title}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Button>
+                            <Button Style="{StaticResource SideSegment}" Margin="2,0,2,0" Click="OnFindRight" AutomationProperties.Name="Ring right">
+                                <TextBlock Text="Right" Style="{StaticResource Title}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Button>
+                            <Button Style="{StaticResource SideSegment}" Margin="2,0,0,0" Click="OnFindBoth" AutomationProperties.Name="Ring both">
+                                <TextBlock Text="Both" Style="{StaticResource Title}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Button>
+                                </UniformGrid>
+                            </Border>
+                            <Grid Visibility="{Binding IsRinging, Converter={StaticResource Visible}}">
+                                <TextBlock Text="Ringing…" Style="{StaticResource Text}" VerticalAlignment="Center" />
+                                <Button Style="{StaticResource AccentButton}" HorizontalAlignment="Right" Click="OnStopFind" AutomationProperties.Name="Stop ringing">
+                                    <TextBlock Text="Stop" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Padding="12" Visibility="{Binding HasFitTest, Converter={StaticResource Visible}}">
+                        <StackPanel>
+                            <TextBlock Text="Fit test" Style="{StaticResource Title}" />
+                            <TextBlock Text="Put both buds in, then run it. It plays a short sound." Style="{StaticResource Small}" Margin="0,2,0,10" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Left" Style="{StaticResource Small}" />
+                                    <TextBlock Text="{Binding FitLeftText}" Style="{StaticResource Text}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Right" Style="{StaticResource Small}" />
+                                    <TextBlock Text="{Binding FitRightText}" Style="{StaticResource Text}" />
+                                </StackPanel>
+                                <Button Grid.Column="2" Style="{StaticResource AccentButton}" Click="OnFitTest" AutomationProperties.Name="Run fit test"
+                                        IsEnabled="{Binding IsFitTesting, Converter={StaticResource Not}}">
+                                    <TextBlock Text="Run test" />
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
             </Grid>

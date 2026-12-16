@@ -15,6 +15,8 @@ public abstract class Observable : INotifyPropertyChanged
         return true;
     }
 
+    protected void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
     /// <summary>Makes every binding re-read, so a control the user flipped shows the read-back value even if it didn't change.</summary>
     public void RaiseAll() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
 }

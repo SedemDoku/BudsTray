@@ -13,6 +13,7 @@
 
     <v:VisibleWhen x:Key="Visible" />
     <v:VisibleWhen x:Key="Hidden" Invert="True" />
+    <v:Not x:Key="Not" />
     <v:EqualsParameter x:Key="Equals" />
     <v:ResourceByKey x:Key="Resource" />
 

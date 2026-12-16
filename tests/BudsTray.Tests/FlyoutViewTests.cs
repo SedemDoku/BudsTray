@@ -120,6 +120,28 @@ public class FlyoutViewTests
     }
 
     [Fact]
+    public async Task Flyout_MoreSettingsPage()
+    {
+        await using var c = await FlyoutViewModelTests.Connected(CapturedFeaturesTests.WithCapturedSettings());
+        var (view, vm) = Build(c);
+        WpfHost.Run(() =>
+        {
+            var main = VisibleTexts(view);
+            Assert.Contains("Touch controls", main);
+            Assert.Contains("More settings", main);
+            vm.Page = FlyoutPage.More;
+            Layout(view);
+            var texts = VisibleTexts(view);
+            foreach (var expected in new[] { "More settings", "Auto-answer calls", "Adaptive sound", "Personalized noise cancelling",
+                         "Find my buds", "Left", "Right", "Both", "Fit test", "Not tested", "Run test" })
+                Assert.Contains(expected, texts);
+            Assert.DoesNotContain("Equalizer", texts);
+            Assert.DoesNotContain("Stop", texts);
+            Save(view, "flyout-more-dark.png");
+        });
+    }
+
+    [Fact]
     public async Task Flyout_ShowsToast()
     {
         var buds = FlyoutViewModelTests.AllSettings();
